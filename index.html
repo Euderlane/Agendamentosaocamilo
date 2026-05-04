@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agendamento Escolar | Escola São Camilo</title>
+  <style>
+    *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+    body{margin:0;background:#eef3f8;color:#1f2937}
+    header{background:linear-gradient(135deg,#050505,#003b73);color:white;padding:34px 18px;text-align:center}
+    .logo{max-width:280px;width:80%;margin-bottom:18px}
+    header h1{margin:0;font-size:32px}
+    header p{margin:10px auto 0;max-width:760px;font-size:16px;line-height:1.5}
+    nav{display:flex;justify-content:center;gap:12px;background:white;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.08);position:sticky;top:0;z-index:10}
+    nav button{width:auto;margin:0;padding:11px 18px;border-radius:999px;background:#e8f2fb;color:#003b73;border:1px solid #b7d5ee}
+    nav button.active{background:#003b73;color:white}
+    main{max-width:1120px;margin:28px auto;padding:0 16px 40px}
+    .card{background:white;border-radius:18px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.08);margin-bottom:24px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    h2,h3{color:#003b73;margin-top:0}
+    label{display:block;margin-top:14px;font-weight:700;font-size:14px}
+    input,select,textarea,button{width:100%;padding:12px;margin-top:6px;border-radius:10px;border:1px solid #cbd5e1;font-size:15px}
+    textarea{min-height:80px;resize:vertical}
+    button{background:#003b73;color:white;border:none;font-weight:700;cursor:pointer;transition:.2s;margin-top:18px}
+    button:hover{filter:brightness(.92)}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .btn-secundario{background:#e8f2fb;color:#003b73;border:1px solid #b7d5ee}
+    .btn-danger{background:#dc2626}
+    .btn-small{padding:8px 10px;font-size:13px;margin:0}
+    .horarios{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin-top:14px}
+    .horario{padding:11px 8px;border-radius:11px;border:1px solid #0b76bd;text-align:center;cursor:pointer;background:#eef7ff;color:#003b73;font-weight:700;user-select:none}
+    .horario.selecionado{background:#003b73;color:white}
+    .horario.ocupado{background:#e5e7eb;color:#6b7280;border-color:#cbd5e1;cursor:not-allowed;text-decoration:line-through}
+    .mensagem{margin-top:16px;padding:14px;border-radius:12px;display:none;font-weight:700;line-height:1.4}
+    .sucesso{background:#dcfce7;color:#166534;display:block}
+    .erro{background:#fee2e2;color:#991b1b;display:block}
+    .info{background:#dbeafe;color:#1e40af;display:block}
+    .aviso{background:#fff7ed;color:#9a3412;padding:14px;border-radius:12px;margin:14px 0;line-height:1.5;font-size:14px}
+    .oculto{display:none}
+    table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+    th,td{border-bottom:1px solid #e5e7eb;padding:10px;text-align:left;vertical-align:top}
+    th{background:#eef7ff;color:#003b73}
+    .tabela-wrap{overflow-x:auto}
+    .resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+    .resumo-card{background:#eef7ff;border-radius:14px;padding:16px;color:#003b73;font-weight:700}
+    .resumo-card span{display:block;font-size:26px;margin-top:6px}
+    .loading-horarios{color:#003b73;font-weight:700;margin-top:12px;display:flex;align-items:center;gap:8px}
+    .spinner{width:18px;height:18px;border:3px solid #b7d5ee;border-top-color:#003b73;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    footer{text-align:center;color:#64748b;font-size:13px;padding:18px}
+    .config-box{background:#fff7ed;border:2px dashed #f97316;border-radius:14px;padding:20px;margin-bottom:20px}
+    .config-box h3{color:#c2410c;margin-top:0}
+    .config-box input{background:white}
+    @media(max-width:760px){.grid,.resumo{grid-template-columns:1fr}header h1{font-size:25px}nav{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="Logo Escola São Camilo" class="logo" onerror="this.style.display='none'" />
+    <h1>Agendamento de Atendimento com Professores</h1>
+    <p>Escolha a turma do aluno, selecione um horário disponível e confirme o atendimento. Após a confirmação, o horário será bloqueado automaticamente.</p>
+  </header>
+
+  <nav>
+    <button id="btnPais" class="active" onclick="mostrarTela('pais')">Agendamento dos Pais</button>
+    <button id="btnAdmin" onclick="mostrarTela('admin')">Área Administrativa</button>
+  </nav>
+
+  <main>
+    <!-- AVISO de configuração (some após configurar) -->
+    <div id="avisoConfig" class="config-box">
+      <h3>⚙️ Configuração necessária (só uma vez)</h3>
+      <p>Para salvar os agendamentos, informe o link do Google Apps Script abaixo. <strong>Veja o README.md para saber como obter esse link.</strong></p>
+      <label>Link do Google Apps Script (Web App URL)</label>
+      <input type="text" id="inputScript" placeholder="https://script.google.com/macros/s/..." />
+      <button onclick="salvarConfig()">✅ Salvar configuração</button>
+    </div>
+
+    <section id="telaPais" class="card">
+      <h2>Realizar Agendamento — 20/05/2026</h2>
+      <div class="aviso">Cada família deve escolher apenas um horário disponível para atendimento com o professor da turma. Horários já reservados ficam bloqueados automaticamente.</div>
+
+      <div class="grid">
+        <div><label>Nome do responsável</label><input type="text" id="responsavel" placeholder="Ex.: Maria Silva" /></div>
+        <div><label>Telefone / WhatsApp</label><input type="text" id="telefone" placeholder="Ex.: (27) 99999-9999" /></div>
+        <div><label>Nome do aluno</label><input type="text" id="aluno" placeholder="Ex.: João Silva" /></div>
+        <div><label>Data do atendimento</label><input type="date" id="dataAtendimento" disabled /></div>
+        <div><label>Turno</label><select id="turno" onchange="atualizarTurmas()"><option value="">Selecione o turno</option><option value="Matutino">Matutino</option><option value="Vespertino">Vespertino</option></select></div>
+        <div><label>Turma</label><select id="turma" onchange="gerarHorarios()"><option value="">Selecione uma turma</option></select></div>
+      </div>
+
+      <label>Observação, caso necessário</label>
+      <textarea id="observacao" placeholder="Campo opcional"></textarea>
+
+      <label>Horários disponíveis</label>
+      <div id="horarios" class="horarios"></div>
+
+      <button id="btnConfirmar" onclick="confirmarAgendamento()">Confirmar Agendamento</button>
+      <div id="mensagem" class="mensagem"></div>
+    </section>
+
+    <section id="telaAdmin" class="card oculto">
+      <h2>Área Administrativa</h2>
+      <p>Acesso restrito para visualizar, pesquisar, exportar e excluir agendamentos.</p>
+
+      <div id="loginAdmin">
+        <label>Senha do administrador</label>
+        <input type="password" id="senhaAdmin" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')acessarAdmin()" />
+        <button onclick="acessarAdmin()">Entrar</button>
+      </div>
+
+      <div id="painelAdmin" class="oculto">
+        <div class="resumo">
+          <div class="resumo-card">Total <span id="totalAgendamentos">0</span></div>
+          <div class="resumo-card">Matutino <span id="totalMatutino">0</span></div>
+          <div class="resumo-card">Vespertino <span id="totalVespertino">0</span></div>
+          <div class="resumo-card">Dia 20/05 <span id="totalHoje">0</span></div>
+        </div>
+
+        <div class="grid">
+          <div><label>Filtrar por turma</label><select id="filtroTurma" onchange="atualizarPainelAdmin()"><option value="">Todas as turmas</option></select></div>
+          <div><label>Filtrar por turno</label><select id="filtroTurno" onchange="atualizarPainelAdmin()"><option value="">Todos</option><option value="Matutino">Matutino</option><option value="Vespertino">Vespertino</option></select></div>
+        </div>
+
+        <button class="btn-secundario" onclick="exportarCSV()">⬇ Exportar em Excel/CSV</button>
+        <button class="btn-danger" onclick="limparTodosAgendamentos()">🗑 Apagar Todos os Agendamentos</button>
+
+        <h3>Agendamentos Realizados</h3>
+        <div class="tabela-wrap" id="listaAdmin"><p>Carregando...</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Sistema de agendamento escolar | Escola São Camilo de Lellis</footer>
+
+  <script>
+    const SENHA_ADMIN = "sao-camilo-2026";
+    const DATA_FIXA   = "2026-05-20";
+    let horarioSelecionado = "";
+    let agendamentosCache  = null;
+    let SCRIPT_URL = localStorage.getItem("gas_url") || "";
+
+    const turmas = {
+      Matutino:   ["GRUPO 2A","GRUPO 3A","GRUPO 4A","GRUPO 5A","1º Ano A","1º Ano B","2º Ano A","2º Ano B","3º Ano A","3º Ano B","4º Ano A","4º Ano B","5º Ano A"],
+      Vespertino: ["GRUPO 2C","GRUPO 2D","GRUPO 3C","GRUPO 3D","GRUPO 4C","GRUPO 4D","GRUPO 5C","GRUPO 5D","1º Ano C","1º Ano D","1º Ano E","2º Ano C","2º Ano D","2º Ano E","3º Ano C","3º Ano D","3º Ano E","4º Ano C","4º Ano D","5º Ano C","5º Ano D"]
+    };
+
+    // ── Configuração ──────────────────────────────────────────
+    function salvarConfig() {
+      const url = document.getElementById("inputScript").value.trim();
+      if (!url.startsWith("https://script.google.com")) {
+        alert("URL inválida. Cole o link do Google Apps Script.");
+        return;
+      }
+      localStorage.setItem("gas_url", url);
+      SCRIPT_URL = url;
+      document.getElementById("avisoConfig").style.display = "none";
+      agendamentosCache = null;
+      gerarHorarios();
+      alert("✅ Configuração salva! O sistema está pronto.");
+    }
+
+    function iniciarSistema() {
+      document.getElementById("dataAtendimento").value = DATA_FIXA;
+      preencherFiltroTurmas();
+      if (SCRIPT_URL) {
+        document.getElementById("avisoConfig").style.display = "none";
+      } else {
+        document.getElementById("inputScript").value = "";
+      }
+    }
+
+    // ── API (Google Apps Script) ──────────────────────────────
+    async function obterAgendamentos(forcar = false) {
+      if (agendamentosCache && !forcar) return agendamentosCache;
+      if (!SCRIPT_URL) return [];
+      try {
+        const res  = await fetch(SCRIPT_URL + "?action=get");
+        const data = await res.json();
+        agendamentosCache = Array.isArray(data) ? data : [];
+        return agendamentosCache;
+      } catch(e) {
+        console.error(e);
+        return [];
+      }
+    }
+
+    async function inserirAgendamento(ag) {
+      if (!SCRIPT_URL) throw new Error("Configure o sistema primeiro.");
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "post", ...ag })
+      });
+      const data = await res.json();
+      if (data.status === "ocupado") throw new Error("OCUPADO");
+      if (data.status !== "ok") throw new Error("Erro ao salvar");
+      agendamentosCache = null;
+      return data;
+    }
+
+    async function deletarAgendamento(id) {
+      if (!SCRIPT_URL) return;
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "delete", id })
+      });
+      agendamentosCache = null;
+    }
+
+    async function deletarTodos() {
+      if (!SCRIPT_URL) return;
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "deleteAll" })
+      });
+      agendamentosCache = null;
+    }
+
+    // ── Telas ─────────────────────────────────────────────────
+    function mostrarTela(tela) {
+      document.getElementById("telaPais").classList.toggle("oculto", tela !== "pais");
+      document.getElementById("telaAdmin").classList.toggle("oculto", tela !== "admin");
+      document.getElementById("btnPais").classList.toggle("active", tela === "pais");
+      document.getElementById("btnAdmin").classList.toggle("active", tela === "admin");
+    }
+
+    function preencherFiltroTurmas() {
+      const filtro = document.getElementById("filtroTurma");
+      [...turmas.Matutino, ...turmas.Vespertino].forEach(t => {
+        const o = document.createElement("option");
+        o.value = t; o.textContent = t;
+        filtro.appendChild(o);
+      });
+    }
+
+    // ── Turmas e horários ─────────────────────────────────────
+    function atualizarTurmas() {
+      const turno = document.getElementById("turno").value;
+      const sel   = document.getElementById("turma");
+      sel.innerHTML = '<option value="">Selecione uma turma</option>';
+      document.getElementById("horarios").innerHTML = "";
+      horarioSelecionado = "";
+      if (!turno) return;
+      turmas[turno].forEach(t => {
+        const o = document.createElement("option");
+        o.value = t; o.textContent = t;
+        sel.appendChild(o);
+      });
+    }
+
+    function turmaUsaSeteMinutos(turma) {
+      return turma.includes("4º Ano") || turma.includes("5º Ano");
+    }
+
+    function toMin(h) { const [hh, m] = h.split(":").map(Number); return hh * 60 + m; }
+    function toHora(min) { return `${String(Math.floor(min/60)).padStart(2,"0")}:${String(min%60).padStart(2,"0")}`; }
+
+    function gerarListaHorarios(inicio, fim, cafeI, cafeF, min) {
+      const lista = [];
+      let atual = toMin(inicio);
+      const limite = toMin(fim), pI = toMin(cafeI), pF = toMin(cafeF);
+      while (atual + min <= limite) {
+        if (!(atual < pF && atual + min > pI)) lista.push(toHora(atual));
+        atual += min;
+      }
+      return lista;
+    }
+
+    async function gerarHorarios() {
+      const turno = document.getElementById("turno").value;
+      const turma = document.getElementById("turma").value;
+      const cont  = document.getElementById("horarios");
+      cont.innerHTML = "";
+      horarioSelecionado = "";
+
+      if (!turno || !turma) {
+        cont.innerHTML = '<p class="aviso">Selecione o turno e a turma para visualizar os horários.</p>';
+        return;
+      }
+
+      cont.innerHTML = '<div class="loading-horarios"><span class="spinner"></span> Carregando horários...</div>';
+
+      const minutos      = turmaUsaSeteMinutos(turma) ? 7 : 10;
+      const agendamentos = await obterAgendamentos();
+      const horarios     = turno === "Matutino"
+        ? gerarListaHorarios("07:00","11:00","08:30","08:50",minutos)
+        : gerarListaHorarios("13:00","17:00","14:30","14:50",minutos);
+
+      cont.innerHTML = "";
+      horarios.forEach(horario => {
+        const ocupado = agendamentos.some(a =>
+          a.data === DATA_FIXA && a.turno === turno && a.turma === turma && a.horario === horario
+        );
+        const div = document.createElement("div");
+        div.textContent = horario;
+        div.className   = ocupado ? "horario ocupado" : "horario";
+        if (!ocupado) {
+          div.onclick = () => {
+            document.querySelectorAll(".horario").forEach(el => el.classList.remove("selecionado"));
+            div.classList.add("selecionado");
+            horarioSelecionado = horario;
+          };
+        }
+        cont.appendChild(div);
+      });
+    }
+
+    // ── Confirmar agendamento ─────────────────────────────────
+    async function confirmarAgendamento() {
+      if (!SCRIPT_URL) { mostrarMsg("Configure o sistema antes de agendar (veja o aviso acima).", "erro"); return; }
+
+      const responsavel = limpar(document.getElementById("responsavel").value);
+      const telefone    = limpar(document.getElementById("telefone").value);
+      const aluno       = limpar(document.getElementById("aluno").value);
+      const turno       = document.getElementById("turno").value;
+      const turma       = document.getElementById("turma").value;
+      const observacao  = limpar(document.getElementById("observacao").value);
+
+      if (!responsavel || !telefone || !aluno || !turno || !turma || !horarioSelecionado) {
+        mostrarMsg("Preencha todos os campos obrigatórios e selecione um horário.", "erro");
+        return;
+      }
+
+      const agendamentos = await obterAgendamentos();
+      const alunoJa = agendamentos.some(a =>
+        a.data === DATA_FIXA && normalizar(a.aluno) === normalizar(aluno)
+      );
+      if (alunoJa && !confirm("Já existe um agendamento para este aluno nesta data. Deseja continuar mesmo assim?")) return;
+
+      const btn = document.getElementById("btnConfirmar");
+      btn.disabled = true;
+      mostrarMsg("Salvando agendamento...", "info");
+
+      try {
+        await inserirAgendamento({ responsavel, telefone, aluno, data: DATA_FIXA, turno, turma, horario: horarioSelecionado, observacao });
+        mostrarMsg(`✅ Agendamento confirmado! ${aluno} — ${turma} — 20/05/2026 às ${horarioSelecionado}.`, "sucesso");
+        document.getElementById("responsavel").value = "";
+        document.getElementById("telefone").value    = "";
+        document.getElementById("aluno").value       = "";
+        document.getElementById("observacao").value  = "";
+        horarioSelecionado = "";
+        gerarHorarios();
+      } catch (err) {
+        if (err.message === "OCUPADO") {
+          mostrarMsg("Este horário acabou de ser reservado por outra família. Por favor, escolha outro.", "erro");
+          gerarHorarios();
+        } else {
+          mostrarMsg("Erro ao salvar: " + err.message, "erro");
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ── Admin ─────────────────────────────────────────────────
+    function acessarAdmin() {
+      if (document.getElementById("senhaAdmin").value !== SENHA_ADMIN) { alert("Senha incorreta."); return; }
+      document.getElementById("loginAdmin").classList.add("oculto");
+      document.getElementById("painelAdmin").classList.remove("oculto");
+      atualizarPainelAdmin();
+    }
+
+    async function atualizarPainelAdmin() {
+      const painel = document.getElementById("listaAdmin");
+      painel.innerHTML = '<div class="loading-horarios"><span class="spinner"></span> Carregando...</div>';
+
+      const filtroTurma = document.getElementById("filtroTurma")?.value || "";
+      const filtroTurno = document.getElementById("filtroTurno")?.value || "";
+      const agendamentos = (await obterAgendamentos(true)).sort((a,b) =>
+        `${a.data} ${a.horario}`.localeCompare(`${b.data} ${b.horario}`)
+      );
+
+      document.getElementById("totalAgendamentos").textContent = agendamentos.length;
+      document.getElementById("totalMatutino").textContent     = agendamentos.filter(a => a.turno === "Matutino").length;
+      document.getElementById("totalVespertino").textContent   = agendamentos.filter(a => a.turno === "Vespertino").length;
+      document.getElementById("totalHoje").textContent         = agendamentos.filter(a => a.data === DATA_FIXA).length;
+
+      const filtrados = agendamentos.filter(a =>
+        (!filtroTurma || a.turma === filtroTurma) && (!filtroTurno || a.turno === filtroTurno)
+      );
+
+      if (filtrados.length === 0) { painel.innerHTML = "<p>Nenhum agendamento encontrado.</p>"; return; }
+
+      painel.innerHTML = `<table><thead><tr>
+        <th>Horário</th><th>Turno</th><th>Turma</th><th>Aluno</th>
+        <th>Responsável</th><th>Telefone</th><th>Observação</th><th>Ação</th>
+      </tr></thead><tbody>
+        ${filtrados.map(a => `<tr>
+          <td>${a.horario}</td><td>${a.turno}</td><td>${a.turma}</td>
+          <td>${a.aluno}</td><td>${a.responsavel}</td><td>${a.telefone}</td>
+          <td>${a.observacao || "–"}</td>
+          <td><button class="btn-danger btn-small" onclick="excluirAgendamento('${a.id}')">Excluir</button></td>
+        </tr>`).join("")}
+      </tbody></table>`;
+    }
+
+    async function excluirAgendamento(id) {
+      if (!confirm("Deseja realmente excluir este agendamento?")) return;
+      await deletarAgendamento(id);
+      agendamentosCache = null;
+      atualizarPainelAdmin();
+      gerarHorarios();
+    }
+
+    async function limparTodosAgendamentos() {
+      if (!confirm("Atenção: isso apagará TODOS os agendamentos permanentemente. Deseja continuar?")) return;
+      await deletarTodos();
+      atualizarPainelAdmin();
+      gerarHorarios();
+    }
+
+    async function exportarCSV() {
+      const agendamentos = await obterAgendamentos(true);
+      if (agendamentos.length === 0) { alert("Não há agendamentos para exportar."); return; }
+      const cab = ["Data","Horario","Turno","Turma","Aluno","Responsavel","Telefone","Observacao"];
+      const linhas = agendamentos.map(a => [
+        "20/05/2026", a.horario, a.turno, a.turma, a.aluno,
+        a.responsavel, a.telefone, a.observacao || ""
+      ]);
+      const csv = [cab, ...linhas]
+        .map(l => l.map(c => `"${String(c).replace(/"/g,'""')}"`).join(";"))
+        .join("\n");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "agendamentos-sao-camilo.csv";
+      link.click();
+    }
+
+    function limpar(t) { return t.trim().replace(/</g,"").replace(/>/g,""); }
+    function normalizar(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim(); }
+    function mostrarMsg(texto, tipo) {
+      const m = document.getElementById("mensagem");
+      m.textContent = texto;
+      m.className = `mensagem ${tipo}`;
+    }
+
+    iniciarSistema();
+  </script>
+</body>
+</html>
